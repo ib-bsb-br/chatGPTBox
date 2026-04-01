@@ -19,6 +19,59 @@ async function main() {
   const SCRIPT_KEY = 'tm_domain_auto_extract_v1'
   const MAX_CONTENT_CHARS = 120000
 
+  // Embedded Bash companion helper preserved as exact text.
+  // This is enclosed within the userscript for reference/export/debugging.
+  // It is not executable by Tampermonkey.
+  const EMBEDDED_BASH_GEMINI_HELPER = [
+    '#!/usr/bin/env bash',
+    'set -euo pipefail',
+    '',
+    '# SECURITY WARNING: Hardcoding API keys is not recommended for production.',
+    '# Consider exporting this as an environment variable in your terminal instead: ',
+    '# export GEMINI_API_KEY="your_key_here"',
+    'GEMINI_API_KEY="placeholder"',
+    '',
+    ': "${GEMINI_API_KEY:?GEMINI_API_KEY is required}"',
+    '',
+    'MODEL_ID="gemini-3.1-flash-lite-preview"',
+    'API_METHOD="streamGenerateContent"',
+    'PROMPT="${1:?Pass the input text as the first argument}"',
+    '',
+    '# Construct the JSON payload using jq',
+    'jq -n --arg prompt "$PROMPT" \'{',
+    '  contents: [',
+    '    {',
+    '      role: "user",',
+    '      parts: [',
+    '        { text: $prompt }',
+    '      ]',
+    '    }',
+    '  ],',
+    '  generationConfig: {',
+    '    thinkingConfig: {',
+    '      thinkingLevel: "MINIMAL"',
+    '    },',
+    '    candidateCount: 1,',
+    '    maxOutputTokens: 24,',
+    '    responseMimeType: "application/json",',
+    '    responseSchema: {',
+    '      type: "array",',
+    '      items: {',
+    '        type: "string"',
+    '      }',
+    '    }',
+    '  }',
+    '}\' > request.json',
+    '',
+    '# Execute the cURL request to the Gemini API',
+    'curl -N -sS \\',
+    '  -X POST \\',
+    '  -H "x-goog-api-key: ${GEMINI_API_KEY}" \\',
+    '  -H "Content-Type: application/json" \\',
+    '  "https://generativelanguage.googleapis.com/v1beta/models/${MODEL_ID}:${API_METHOD}" \\',
+    '  -d @request.json',
+  ].join('\n')
+
   const defaultConfig = {
     llm: {
       endpoint:
@@ -500,6 +553,11 @@ async function main() {
     console.log('[domain-auto-extract] Structured output:', out)
   }
 
+  function printEmbeddedBashHelper() {
+    console.log('[domain-auto-extract] Embedded Bash Gemini helper:\n' + EMBEDDED_BASH_GEMINI_HELPER)
+    alert('Embedded Bash helper printed to the console.')
+  }
+
   async function runAutomation() {
     const cfg = loadConfig()
     const rule = cfg.rules.find((r) => matchRule(r))
@@ -580,6 +638,7 @@ async function main() {
     GM_registerMenuCommand('Edit rules JSON', editRulesJson)
     GM_registerMenuCommand('Run now', () => void runAutomation())
     GM_registerMenuCommand('Print latest structured output', printLatestOutput)
+    GM_registerMenuCommand('Print embedded Bash Gemini helper', printEmbeddedBashHelper)
   }
 
   installMenu()
