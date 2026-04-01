@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Domain Auto Extract + LLM Overlay
+// @name         Domain Auto Extract + Gemini Structured Output
 // @namespace    https://chatgptbox.local/
-// @version      1.0.0
-// @description  Automatically extract page content by domain, send to LLM, and render floating output.
+// @version      1.1.0
+// @description  Automatically extract page content by domain and send it to Gemini with strict structured output.
 // @author       ChatGPTBox
 // @match        *://*/*
 // @grant        GM_getValue
@@ -21,24 +21,15 @@ async function main() {
 
   const defaultConfig = {
     llm: {
-      endpoint: 'https://api.openai.com/v1/chat/completions',
-      apiKey: '',
-      model: 'gpt-4.1-mini',
-      temperature: 0.2,
-      maxTokens: 1600,
+      endpoint:
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-preview:streamGenerateContent',
+      apiKey: 'placeholder',
+      model: 'gemini-3.1-flash-lite-preview',
       timeoutMs: 90000,
-    },
-    ui: {
-      position: 'right',
-      width: 420,
-      height: 540,
-      zIndex: 2147483647,
-      autoOpen: true,
-      collapsible: true,
-      theme: 'dark',
     },
     rules: [],
     cache: {},
+    outputs: {},
   }
 
   function deepMerge(base, patch) {
@@ -200,7 +191,7 @@ async function main() {
     }
   }
 
-  function extractByReadabilityLike(excludeSelectors) {
+  function extractByArticle(excludeSelectors) {
     const article = document.querySelector('article')
     if (!article) return null
     const safe = removeExcludedElements(article, excludeSelectors)
@@ -240,7 +231,7 @@ async function main() {
 
     if (method === 'selectors') {
       const s = extractBySelectors(selectors, excludeSelectors)
-      if (s)
+      if (s) {
         return {
           content: s.content,
           metadata: {
@@ -250,16 +241,8 @@ async function main() {
             matchCount: s.matchCount,
           },
         }
+      }
       return { content: '', metadata: { ...metadata, method: 'selectors-failed' } }
-    }
-
-    if (method === 'readability') {
-      const r = extractByReadabilityLike(excludeSelectors)
-      if (r)
-        return {
-          content: r.content,
-          metadata: { ...metadata, method: r.method, selector: r.selector },
-        }
     }
 
     if (method === 'largest') {
@@ -269,7 +252,7 @@ async function main() {
 
     if (selectors) {
       const s = extractBySelectors(selectors, excludeSelectors)
-      if (s)
+      if (s) {
         return {
           content: s.content,
           metadata: {
@@ -279,14 +262,16 @@ async function main() {
             matchCount: s.matchCount,
           },
         }
+      }
     }
 
-    const r = extractByReadabilityLike(excludeSelectors)
-    if (r)
+    const a = extractByArticle(excludeSelectors)
+    if (a) {
       return {
-        content: r.content,
-        metadata: { ...metadata, method: r.method, selector: r.selector },
+        content: a.content,
+        metadata: { ...metadata, method: a.method, selector: a.selector },
       }
+    }
 
     const l = extractByLargest(excludeSelectors)
     return { content: l.content, metadata: { ...metadata, method: l.method } }
@@ -299,22 +284,90 @@ async function main() {
     })
   }
 
-  async function callLlm(config, systemPrompt, userPrompt, signal) {
+  function safeJsonParse(raw) {
+    try {
+      return JSON.parse(raw)
+    } catch (_) {
+      return null
+    }
+  }
+
+  function parseGeminiStreamPayload(payloadText) {
+    const trimmed = payloadText.trim()
+    if (!trimmed) throw new Error('Empty Gemini response payload')
+
+    const lines = trimmed
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+
+    const packets = []
+    for (const line of lines) {
+      const parsed = safeJsonParse(line)
+      if (parsed) {
+        if (Array.isArray(parsed)) packets.push(...parsed)
+        else packets.push(parsed)
+      }
+    }
+
+    if (!packets.length) {
+      const parsedWhole = safeJsonParse(trimmed)
+      if (Array.isArray(parsedWhole)) packets.push(...parsedWhole)
+      else if (parsedWhole) packets.push(parsedWhole)
+    }
+
+    if (!packets.length) throw new Error('Unable to parse Gemini stream packets')
+
+    const textChunks = []
+    for (const packet of packets) {
+      const parts = packet?.candidates?.[0]?.content?.parts
+      if (!Array.isArray(parts)) continue
+      for (const part of parts) {
+        if (typeof part?.text === 'string' && part.text.trim()) textChunks.push(part.text)
+      }
+    }
+
+    const merged = textChunks.join('\n').trim()
+    if (!merged) throw new Error('Gemini response has no text parts')
+
+    const structured = safeJsonParse(merged)
+    if (!structured || typeof structured.response !== 'string') {
+      throw new Error('Gemini response is not valid structured JSON with {"response": string}')
+    }
+    return { response: structured.response }
+  }
+
+  async function callGeminiStructured(config, prompt, signal) {
     const body = {
-      model: config.llm.model,
-      temperature: config.llm.temperature,
-      max_tokens: config.llm.maxTokens,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: prompt }],
+        },
       ],
+      generationConfig: {
+        thinkingConfig: {
+          thinkingLevel: 'MINIMAL',
+        },
+        candidateCount: 1,
+        maxOutputTokens: 24,
+        responseMimeType: 'application/json',
+        responseJsonSchema: {
+          type: 'object',
+          properties: {
+            response: { type: 'string' },
+          },
+          required: ['response'],
+          propertyOrdering: ['response'],
+        },
+      },
     }
 
     const resp = await fetch(config.llm.endpoint, {
       method: 'POST',
       headers: {
+        'x-goog-api-key': config.llm.apiKey,
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${config.llm.apiKey}`,
       },
       body: JSON.stringify(body),
       signal,
@@ -322,13 +375,11 @@ async function main() {
 
     if (!resp.ok) {
       const txt = await resp.text().catch(() => '')
-      throw new Error(`LLM HTTP ${resp.status}: ${txt || resp.statusText}`)
+      throw new Error(`Gemini HTTP ${resp.status}: ${txt || resp.statusText}`)
     }
 
-    const json = await resp.json()
-    const content = json?.choices?.[0]?.message?.content
-    if (!content) throw new Error('LLM returned empty content')
-    return String(content)
+    const raw = await resp.text()
+    return parseGeminiStreamPayload(raw)
   }
 
   function hashString(str) {
@@ -360,88 +411,6 @@ async function main() {
     return true
   }
 
-  function createPanel(config) {
-    const panel = document.createElement('div')
-    const dark = config.ui.theme === 'dark'
-    panel.id = '__tm_auto_extract_panel__'
-    panel.style.cssText = [
-      `position:fixed`,
-      `${config.ui.position === 'left' ? 'left:16px' : 'right:16px'}`,
-      `top:16px`,
-      `width:${config.ui.width}px`,
-      `height:${config.ui.height}px`,
-      `z-index:${config.ui.zIndex}`,
-      `display:flex`,
-      `flex-direction:column`,
-      `border-radius:12px`,
-      `overflow:hidden`,
-      `box-shadow:0 12px 32px rgba(0,0,0,.35)`,
-      `border:1px solid ${dark ? '#374151' : '#d1d5db'}`,
-      `background:${dark ? '#0f172a' : '#ffffff'}`,
-      `color:${dark ? '#e5e7eb' : '#111827'}`,
-      `font:13px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif`,
-    ].join(';')
-
-    const header = document.createElement('div')
-    header.style.cssText = `display:flex;align-items:center;gap:8px;padding:10px 12px;background:${
-      dark ? '#111827' : '#f3f4f6'
-    };border-bottom:1px solid ${dark ? '#374151' : '#e5e7eb'};`
-
-    const title = document.createElement('strong')
-    title.textContent = 'Domain Auto Extract'
-    title.style.flex = '1'
-
-    const status = document.createElement('span')
-    status.textContent = 'Idle'
-    status.style.cssText = 'font-size:11px;opacity:.8;'
-
-    const btnMin = document.createElement('button')
-    btnMin.textContent = '—'
-    btnMin.style.cssText =
-      'cursor:pointer;border:0;background:transparent;color:inherit;font-size:16px;line-height:1;'
-
-    const btnClose = document.createElement('button')
-    btnClose.textContent = '✕'
-    btnClose.style.cssText =
-      'cursor:pointer;border:0;background:transparent;color:inherit;font-size:14px;line-height:1;'
-
-    const body = document.createElement('div')
-    body.style.cssText = 'padding:10px 12px;overflow:auto;white-space:pre-wrap;flex:1;'
-
-    const meta = document.createElement('div')
-    meta.style.cssText = `padding:8px 12px;border-top:1px solid ${
-      dark ? '#374151' : '#e5e7eb'
-    };font-size:11px;opacity:.8;`
-
-    btnClose.onclick = () => panel.remove()
-    btnMin.onclick = () => {
-      if (body.style.display === 'none') {
-        body.style.display = ''
-        meta.style.display = ''
-      } else {
-        body.style.display = 'none'
-        meta.style.display = 'none'
-      }
-    }
-
-    header.append(title, status, btnMin, btnClose)
-    panel.append(header, body, meta)
-    document.documentElement.appendChild(panel)
-
-    return {
-      panel,
-      setStatus(v) {
-        status.textContent = v
-      },
-      setBody(v) {
-        body.textContent = v
-      },
-      setMeta(v) {
-        meta.textContent = v
-      },
-    }
-  }
-
   function upsertRuleForCurrentDomain() {
     const cfg = loadConfig()
     const host = location.hostname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -457,7 +426,7 @@ async function main() {
 
     cfg.rules.push({
       id,
-      name: `${location.hostname} auto analysis`,
+      name: `${location.hostname} auto structured summary`,
       active: true,
       domainPattern: `(^|\\.)${host}$`,
       pathPattern: '.*',
@@ -470,19 +439,15 @@ async function main() {
       },
       prompt: {
         systemTemplate:
-          'You are a precise web-page analyst. Produce concise, actionable output with sections: Summary, Key Facts, Risks, Next Actions.',
+          'Return valid JSON only. Required schema: {"response":"string"}. Keep response concise and factual.',
         userTemplate:
-          'Analyze this page.\\nURL: {{url}}\\nTitle: {{title}}\\nExtraction Method: {{extractionMethod}}\\n\\nContent:\\n{{content}}',
+          'URL: {{url}}\nTitle: {{title}}\nMethod: {{extractionMethod}}\n\nAnalyze the full page content and return a concise result in JSON schema.\n\n{{content}}',
       },
       output: {
-        surface: 'floatingBox',
-        position: cfg.ui.position,
-        autoOpen: true,
-        collapsible: true,
+        surface: 'structuredOutputOnly',
       },
       limits: {
         maxChars: 50000,
-        debounceMs: 1200,
         minRerunIntervalMs: 30000,
         rerunOnSpaNavigation: true,
       },
@@ -492,19 +457,16 @@ async function main() {
     alert(`Rule created and enabled for ${location.hostname}`)
   }
 
-  function configureLlm() {
+  function configureGemini() {
     const cfg = loadConfig()
-    const endpoint = prompt('LLM endpoint', cfg.llm.endpoint)
+    const endpoint = prompt('Gemini endpoint', cfg.llm.endpoint)
     if (!endpoint) return
-    const apiKey = prompt('LLM API key (stored locally)', cfg.llm.apiKey)
+    const apiKey = prompt('Gemini API key (stored locally)', cfg.llm.apiKey)
     if (apiKey === null) return
-    const model = prompt('Model', cfg.llm.model)
-    if (!model) return
     cfg.llm.endpoint = endpoint.trim()
     cfg.llm.apiKey = apiKey.trim()
-    cfg.llm.model = model.trim()
     saveConfig(cfg)
-    alert('LLM settings saved')
+    alert('Gemini settings saved')
   }
 
   function editRulesJson() {
@@ -523,22 +485,36 @@ async function main() {
     }
   }
 
+  function printLatestOutput() {
+    const cfg = loadConfig()
+    const rule = cfg.rules.find((r) => matchRule(r))
+    if (!rule) {
+      console.warn('[domain-auto-extract] No matching rule')
+      return
+    }
+    const out = cfg.outputs?.[rule.id]?.[location.href]
+    if (!out) {
+      console.warn('[domain-auto-extract] No structured output for current URL')
+      return
+    }
+    console.log('[domain-auto-extract] Structured output:', out)
+  }
+
   async function runAutomation() {
     const cfg = loadConfig()
     const rule = cfg.rules.find((r) => matchRule(r))
     if (!rule) return
     if (!cfg.llm.apiKey) return
+
     const runMode = rule.runMode || 'autoOnLoad'
     if (runMode !== 'autoOnLoad') return
 
-    const panel = createPanel(cfg)
-    panel.setStatus('Extracting')
-
     const { content, metadata } = extractContent(rule)
     if (!content) {
-      panel.setStatus('No content')
-      panel.setBody('No extractable content found for this page with current rule.')
-      panel.setMeta(`method=${metadata.method} url=${location.href}`)
+      console.warn('[domain-auto-extract] No extractable content', {
+        method: metadata.method,
+        url: location.href,
+      })
       return
     }
 
@@ -554,54 +530,34 @@ async function main() {
 
     const systemPrompt = renderTemplate(rule.prompt?.systemTemplate || '', ctx)
     const userPrompt = renderTemplate(rule.prompt?.userTemplate || '{{content}}', ctx)
+    const mergedPrompt = [systemPrompt, userPrompt].filter(Boolean).join('\n\n')
 
-    const signature = hashString(`${location.href}\n${systemPrompt}\n${userPrompt}`)
+    const signature = hashString(`${location.href}\n${mergedPrompt}`)
     const last = cfg.cache?.[rule.id]
     const now = Date.now()
     const minRerun = Number(rule.limits?.minRerunIntervalMs) || 30000
+
     if (last && last.signature === signature && now - last.at < minRerun) {
-      panel.setStatus('Cached')
-      panel.setBody(last.output || 'No cached output')
-      panel.setMeta(`method=${metadata.method} cached=true`)
+      const cached = cfg.outputs?.[rule.id]?.[location.href]
+      if (cached) console.log('[domain-auto-extract] Structured output (cached):', cached)
       return
     }
-
-    panel.setStatus('Calling LLM')
-    panel.setBody('Processing...')
-    panel.setMeta(`method=${metadata.method} chars=${limitedContent.length}`)
 
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), Number(cfg.llm.timeoutMs) || 90000)
 
     try {
-      const output = await callLlm(cfg, systemPrompt, userPrompt, controller.signal)
-      panel.setStatus('Done')
-      panel.setBody(output)
-      panel.setMeta(
-        `model=${cfg.llm.model} method=${metadata.method} chars=${limitedContent.length}`,
-      )
-
-      cfg.cache[rule.id] = {
-        at: now,
-        signature,
-        output,
-      }
+      const structured = await callGeminiStructured(cfg, mergedPrompt, controller.signal)
+      cfg.cache[rule.id] = { at: now, signature }
+      if (!cfg.outputs[rule.id]) cfg.outputs[rule.id] = {}
+      cfg.outputs[rule.id][location.href] = structured
       saveConfig(cfg)
+      console.log('[domain-auto-extract] Structured output:', structured)
     } catch (e) {
-      panel.setStatus('Error')
-      panel.setBody(String(e?.message || e))
-      panel.setMeta(`model=${cfg.llm.model} method=${metadata.method}`)
+      console.error('[domain-auto-extract] Error:', e)
     } finally {
       clearTimeout(timeout)
     }
-  }
-
-  function installMenu() {
-    if (typeof GM_registerMenuCommand !== 'function') return
-    GM_registerMenuCommand('Enable/Disable current domain rule', upsertRuleForCurrentDomain)
-    GM_registerMenuCommand('Configure LLM endpoint/key/model', configureLlm)
-    GM_registerMenuCommand('Edit rules JSON', editRulesJson)
-    GM_registerMenuCommand('Run now', () => void runAutomation())
   }
 
   function setupSpaObserver(runFn) {
@@ -615,6 +571,15 @@ async function main() {
     mo.observe(document.documentElement, { childList: true, subtree: true })
     window.addEventListener('popstate', () => setTimeout(() => void runFn(), 400), true)
     window.addEventListener('hashchange', () => setTimeout(() => void runFn(), 400), true)
+  }
+
+  function installMenu() {
+    if (typeof GM_registerMenuCommand !== 'function') return
+    GM_registerMenuCommand('Enable/Disable current domain rule', upsertRuleForCurrentDomain)
+    GM_registerMenuCommand('Configure Gemini endpoint/key', configureGemini)
+    GM_registerMenuCommand('Edit rules JSON', editRulesJson)
+    GM_registerMenuCommand('Run now', () => void runAutomation())
+    GM_registerMenuCommand('Print latest structured output', printLatestOutput)
   }
 
   installMenu()
