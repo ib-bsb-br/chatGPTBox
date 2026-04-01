@@ -1,0 +1,710 @@
+{
+  "generatedFrom": {
+    "defaultConfigSource": "src/config/index.mjs",
+    "popupSources": [
+      "src/popup/PopupNew.jsx",
+      "src/popup/components/GeneralTab.jsx",
+      "src/popup/components/FeaturesTab.jsx",
+      "src/popup/components/ModulesTab.jsx",
+      "src/popup/components/AdvancedTab.jsx",
+      "src/popup/components/AgentsTab.jsx",
+      "src/popup/sections/ApiModes.jsx",
+      "src/popup/sections/SelectionTools.jsx",
+      "src/popup/sections/SiteAdapters.jsx",
+      "src/popup/sections/ContentExtractor.jsx",
+      "src/popup/sections/Assistants.jsx",
+      "src/popup/sections/SkillsCatalog.jsx",
+      "src/popup/sections/McpServers.jsx"
+    ]
+  },
+  "keys": [
+    {
+      "key": "runtimeMode",
+      "type": "enum(safe|developer)",
+      "default": "safe",
+      "uiLocation": ["General > Agent Runtime"]
+    },
+    {
+      "key": "agentProtocol",
+      "type": "enum(auto|openAiChatCompletionsV1|openAiResponsesV1)",
+      "default": "auto",
+      "uiLocation": ["General > Agent Runtime (full settings)"]
+    },
+    {
+      "key": "agentPreloadContextTokenCap",
+      "type": "number",
+      "default": 64000,
+      "uiLocation": ["General > Agent Runtime (full settings)"]
+    },
+    {
+      "key": "agentContextTokenCap",
+      "type": "number",
+      "default": 128000,
+      "uiLocation": ["General > Agent Runtime (full settings)"]
+    },
+    {
+      "key": "agentMaxSteps",
+      "type": "number",
+      "default": 8,
+      "uiLocation": ["General > Agent Runtime (full settings)"]
+    },
+    {
+      "key": "agentNoProgressLimit",
+      "type": "number",
+      "default": 2,
+      "uiLocation": ["General > Agent Runtime (full settings)"]
+    },
+    {
+      "key": "agentToolEventLimit",
+      "type": "number",
+      "default": 50,
+      "uiLocation": ["General > Agent Runtime (full settings)"]
+    },
+
+    {
+      "key": "assistants",
+      "type": "array<object>",
+      "default": "defaultBuiltInAssistants",
+      "uiLocation": ["Agents > Assistants"]
+    },
+    {
+      "key": "defaultAssistantId",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Agent Runtime", "Agents > Assistants (radio)"]
+    },
+    {
+      "key": "installedSkills",
+      "type": "array<object>",
+      "default": "defaultBuiltInSkills",
+      "uiLocation": ["Agents > Skills"]
+    },
+    {
+      "key": "defaultSkillIds",
+      "type": "array<string>",
+      "default": [],
+      "uiLocation": ["Agents > Assistants (Default Skills)"]
+    },
+    {
+      "key": "mcpServers",
+      "type": "array<object>",
+      "default": "defaultBuiltInMcpServers",
+      "uiLocation": ["Agents > MCP"]
+    },
+    {
+      "key": "defaultMcpServerIds",
+      "type": "array<string>",
+      "default": [],
+      "uiLocation": ["Agents > Assistants (Default MCP Servers)"]
+    },
+
+    {
+      "key": "triggerMode",
+      "type": "enum(always|questionMark|manually)",
+      "default": "manually",
+      "uiLocation": ["General > Basics"]
+    },
+    {
+      "key": "themeMode",
+      "type": "enum(light|dark|auto)",
+      "default": "auto",
+      "uiLocation": ["General > Basics"]
+    },
+    {
+      "key": "accentColorLight",
+      "type": "enum(teal|blue|purple|green|orange|rose)",
+      "default": "teal",
+      "uiLocation": ["General > Appearance"]
+    },
+    {
+      "key": "accentStrengthLight",
+      "type": "enum(soft|normal|vivid)",
+      "default": "normal",
+      "uiLocation": ["General > Appearance"]
+    },
+    {
+      "key": "accentColorDark",
+      "type": "enum(teal|blue|purple|green|orange|rose)",
+      "default": "teal",
+      "uiLocation": ["General > Appearance"]
+    },
+    {
+      "key": "accentStrengthDark",
+      "type": "enum(soft|normal|vivid)",
+      "default": "normal",
+      "uiLocation": ["General > Appearance"]
+    },
+    {
+      "key": "codeThemeLight",
+      "type": "enum(github-light|github-dark|monokai|dracula|nord)",
+      "default": "github-light",
+      "uiLocation": ["General > Appearance"]
+    },
+    {
+      "key": "codeThemeDark",
+      "type": "enum(github-light|github-dark|monokai|dracula|nord)",
+      "default": "github-dark",
+      "uiLocation": ["General > Appearance"]
+    },
+
+    {
+      "key": "modelName",
+      "type": "string",
+      "default": "chatgptWeb54Thinking",
+      "uiLocation": ["General > Model"]
+    },
+    {
+      "key": "apiMode",
+      "type": "object|null",
+      "default": null,
+      "uiLocation": ["General > Model", "Modules > API Modes"]
+    },
+    {
+      "key": "modelMode",
+      "type": "enum(balanced|creative|precise|fast)",
+      "default": "balanced",
+      "uiLocation": ["General > Model (when provider supports)"]
+    },
+
+    {
+      "key": "preferredLanguage",
+      "type": "string",
+      "default": "getNavigatorLanguage()",
+      "uiLocation": ["General > Basics"]
+    },
+    {
+      "key": "clickIconAction",
+      "type": "string",
+      "default": "popup",
+      "uiLocation": ["General > Basics"]
+    },
+    {
+      "key": "insertAtTop",
+      "type": "boolean",
+      "default": "isMobile()",
+      "uiLocation": ["General > Options"]
+    },
+    {
+      "key": "alwaysFloatingSidebar",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["General > Options"]
+    },
+    {
+      "key": "allowEscToCloseAll",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["General > Options"]
+    },
+    {
+      "key": "lockWhenAnswer",
+      "type": "boolean",
+      "default": true,
+      "uiLocation": ["General > Options"]
+    },
+    {
+      "key": "answerScrollMargin",
+      "type": "number",
+      "default": 200,
+      "uiLocation": ["not exposed in current popup UI"]
+    },
+    {
+      "key": "autoRegenAfterSwitchModel",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["legacy GeneralPart only"]
+    },
+    {
+      "key": "selectionToolsNextToInputBox",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["General > Options"]
+    },
+    {
+      "key": "alwaysPinWindow",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["General > Options"]
+    },
+    {
+      "key": "focusAfterAnswer",
+      "type": "boolean",
+      "default": true,
+      "uiLocation": ["General > Options"]
+    },
+
+    {
+      "key": "apiKey",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (OpenAI)"]
+    },
+    {
+      "key": "azureApiKey",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (Azure)"]
+    },
+    {
+      "key": "azureEndpoint",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (Azure)"]
+    },
+    {
+      "key": "azureDeploymentName",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (Azure)"]
+    },
+    {
+      "key": "poeCustomBotName",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["not exposed in current popup UI"]
+    },
+    {
+      "key": "claudeApiKey",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (Claude)"]
+    },
+    {
+      "key": "chatglmApiKey",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (ChatGLM)"]
+    },
+    {
+      "key": "moonshotApiKey",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (Moonshot)"]
+    },
+    {
+      "key": "deepSeekApiKey",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (DeepSeek)"]
+    },
+    {
+      "key": "customApiKey",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (Custom API)"]
+    },
+
+    {
+      "key": "customModelApiUrl",
+      "type": "string",
+      "default": "http://localhost:8000/v1/chat/completions",
+      "uiLocation": ["General > Provider Settings (Custom API)"]
+    },
+    {
+      "key": "customModelName",
+      "type": "string",
+      "default": "gpt-4.1",
+      "uiLocation": ["General > Provider Settings (Custom API)"]
+    },
+    {
+      "key": "githubThirdPartyUrl",
+      "type": "string",
+      "default": "http://127.0.0.1:3000/conversation",
+      "uiLocation": ["General > Provider Settings (GitHub third-party)"]
+    },
+    {
+      "key": "ollamaEndpoint",
+      "type": "string",
+      "default": "http://127.0.0.1:11434",
+      "uiLocation": ["General > Provider Settings (Ollama)"]
+    },
+    {
+      "key": "ollamaModelName",
+      "type": "string",
+      "default": "llama4",
+      "uiLocation": ["General > Provider Settings (Ollama)"]
+    },
+    {
+      "key": "ollamaApiKey",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (Ollama)"]
+    },
+    {
+      "key": "ollamaKeepAliveTime",
+      "type": "string",
+      "default": "5m",
+      "uiLocation": ["General > Provider Settings (Ollama)"]
+    },
+    {
+      "key": "openRouterApiKey",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (OpenRouter)"]
+    },
+    {
+      "key": "aimlApiKey",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["General > Provider Settings (AIML)"]
+    },
+
+    {
+      "key": "maxResponseTokenLength",
+      "type": "number",
+      "default": 2000,
+      "uiLocation": ["Advanced > Model Parameters"]
+    },
+    {
+      "key": "maxConversationContextLength",
+      "type": "number",
+      "default": 9,
+      "uiLocation": ["Advanced > Model Parameters"]
+    },
+    {
+      "key": "temperature",
+      "type": "number",
+      "default": 1,
+      "uiLocation": ["Advanced > Model Parameters"]
+    },
+
+    {
+      "key": "apiServerEnabled",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["not exposed in current popup UI"]
+    },
+    {
+      "key": "apiServerPort",
+      "type": "number",
+      "default": 18080,
+      "uiLocation": ["Advanced > API Server Bridge (read-only hint)"]
+    },
+    {
+      "key": "apiServerKeepHistory",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["Advanced > API Server Bridge"]
+    },
+    {
+      "key": "apiServerRequestTimeoutSeconds",
+      "type": "number",
+      "default": 180,
+      "uiLocation": ["Advanced > API Server Bridge"]
+    },
+    {
+      "key": "apiServerThinkingTimeoutSeconds",
+      "type": "number",
+      "default": 2700,
+      "uiLocation": ["Advanced > API Server Bridge"]
+    },
+
+    {
+      "key": "customChatGptWebApiUrl",
+      "type": "string",
+      "default": "https://chatgpt.com",
+      "uiLocation": ["legacy AdvancedPart > API Url"]
+    },
+    {
+      "key": "customChatGptWebApiPath",
+      "type": "string",
+      "default": "/backend-api/conversation",
+      "uiLocation": ["legacy AdvancedPart > API Url"]
+    },
+    {
+      "key": "chatgptWebThinkingEffort",
+      "type": "string",
+      "default": "extended",
+      "uiLocation": ["not exposed in current popup UI"]
+    },
+    {
+      "key": "chatgptWebConversationPollTimeoutSeconds",
+      "type": "number",
+      "default": 2700,
+      "uiLocation": ["Advanced > ChatGPT Web History"]
+    },
+    {
+      "key": "chatgptWebConversationPollIntervalSeconds",
+      "type": "number",
+      "default": 10,
+      "uiLocation": ["Advanced > ChatGPT Web History"]
+    },
+    {
+      "key": "chatgptWebConversationSyncIntervalMinutes",
+      "type": "number",
+      "default": 15,
+      "uiLocation": ["Advanced > ChatGPT Web History"]
+    },
+    {
+      "key": "customOpenAiApiUrl",
+      "type": "string",
+      "default": "https://api.openai.com",
+      "uiLocation": ["General > Provider Settings (OpenAI)"]
+    },
+    {
+      "key": "customClaudeApiUrl",
+      "type": "string",
+      "default": "https://api.anthropic.com",
+      "uiLocation": ["General > Provider Settings (Claude)"]
+    },
+
+    {
+      "key": "disableWebModeHistory",
+      "type": "boolean",
+      "default": true,
+      "uiLocation": ["Advanced > ChatGPT Web History"]
+    },
+    {
+      "key": "debugChatgptWebRequests",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["Advanced > Providers & Models"]
+    },
+    {
+      "key": "hideContextMenu",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["legacy AdvancedPart > Others"]
+    },
+    {
+      "key": "cropText",
+      "type": "boolean",
+      "default": true,
+      "uiLocation": ["legacy GeneralPart", "not exposed in redesigned GeneralTab"]
+    },
+    {
+      "key": "siteRegex",
+      "type": "string",
+      "default": "match nothing",
+      "uiLocation": ["legacy AdvancedPart > Others"]
+    },
+    {
+      "key": "useSiteRegexOnly",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["legacy AdvancedPart > Others"]
+    },
+    {
+      "key": "inputQuery",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["legacy AdvancedPart > Others"]
+    },
+    {
+      "key": "appendQuery",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["legacy AdvancedPart > Others"]
+    },
+    {
+      "key": "prependQuery",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["legacy AdvancedPart > Others"]
+    },
+
+    {
+      "key": "enabledProviders",
+      "type": "object<boolean>",
+      "default": "DefaultEnabledProviderGroups",
+      "uiLocation": ["Advanced > Providers & Models"]
+    },
+    {
+      "key": "showDeprecatedModels",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["Advanced > Providers & Models"]
+    },
+
+    {
+      "key": "alwaysCreateNewConversationWindow",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["legacy FeaturePages (desktop chromium)"]
+    },
+    {
+      "key": "independentPanelSidebarCollapsed",
+      "type": "boolean",
+      "default": false,
+      "uiLocation": ["set by panel UI; not in popup settings"]
+    },
+
+    {
+      "key": "activeApiModes",
+      "type": "array<string>",
+      "default": ["chatgptWeb54Thinking", "chatgptApi5_4"],
+      "uiLocation": ["Modules > API Modes"]
+    },
+    {
+      "key": "customApiModes",
+      "type": "array<object>",
+      "default": [
+        {
+          "groupName": "",
+          "itemName": "",
+          "isCustom": false,
+          "displayName": "",
+          "customName": "",
+          "customUrl": "",
+          "apiKey": "",
+          "active": false
+        }
+      ],
+      "uiLocation": ["Modules > API Modes"]
+    },
+
+    {
+      "key": "activeSelectionTools",
+      "type": "array<string>",
+      "default": ["translate", "translateToEn", "summary", "polish", "code", "ask"],
+      "uiLocation": ["Modules > Selection Tools"]
+    },
+    {
+      "key": "customSelectionTools",
+      "type": "array<object>",
+      "default": [
+        {
+          "name": "",
+          "iconKey": "explain",
+          "prompt": "sample prompt: {{selection}}",
+          "active": false,
+          "usePageContext": false
+        }
+      ],
+      "uiLocation": ["Modules > Selection Tools"]
+    },
+    {
+      "key": "customContentExtractors",
+      "type": "array<object>",
+      "default": [
+        {
+          "name": "",
+          "urlPattern": "",
+          "method": "auto",
+          "selectors": "",
+          "excludeSelectors": "",
+          "customScript": "",
+          "active": true
+        }
+      ],
+      "uiLocation": ["Modules > Extractor"]
+    },
+
+    {
+      "key": "activeSiteAdapters",
+      "type": "array<string>",
+      "default": [
+        "google",
+        "bilibili",
+        "github",
+        "gitlab",
+        "quora",
+        "reddit",
+        "youtube",
+        "zhihu",
+        "stackoverflow",
+        "juejin",
+        "mp.weixin.qq",
+        "followin",
+        "arxiv"
+      ],
+      "uiLocation": ["Features > Site Integrations", "Modules > Sites"]
+    },
+
+    { "key": "accessToken", "type": "string", "default": "", "uiLocation": ["internal"] },
+    { "key": "tokenSavedOn", "type": "number", "default": 0, "uiLocation": ["internal"] },
+    { "key": "bingAccessToken", "type": "string", "default": "", "uiLocation": ["internal"] },
+    {
+      "key": "notificationJumpBackTabId",
+      "type": "number",
+      "default": 0,
+      "uiLocation": ["internal"]
+    },
+    { "key": "chatgptTabId", "type": "number", "default": 0, "uiLocation": ["internal"] },
+    { "key": "chatgptArkoseReqUrl", "type": "string", "default": "", "uiLocation": ["internal"] },
+    { "key": "chatgptArkoseReqForm", "type": "string", "default": "", "uiLocation": ["internal"] },
+    {
+      "key": "kimiMoonShotRefreshToken",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["internal"]
+    },
+    {
+      "key": "kimiMoonShotAccessToken",
+      "type": "string",
+      "default": "",
+      "uiLocation": ["internal"]
+    },
+
+    {
+      "key": "userLanguage",
+      "type": "string",
+      "default": "getNavigatorLanguage()",
+      "uiLocation": ["derived/internal"]
+    },
+    {
+      "key": "apiModes",
+      "type": "array<string>",
+      "default": "Object.keys(Models)",
+      "uiLocation": ["derived/internal"]
+    },
+    {
+      "key": "chatgptArkoseReqParams",
+      "type": "string",
+      "default": "cgb=vhwi",
+      "uiLocation": ["internal"]
+    },
+    {
+      "key": "selectionTools",
+      "type": "array<string>",
+      "default": [
+        "explain",
+        "translate",
+        "translateToEn",
+        "summary",
+        "polish",
+        "sentiment",
+        "divide",
+        "code",
+        "ask"
+      ],
+      "uiLocation": ["Modules > Selection Tools (built-in list source)"]
+    },
+    {
+      "key": "selectionToolsDesc",
+      "type": "array<string>",
+      "default": [
+        "Explain",
+        "Translate",
+        "Translate (To English)",
+        "Summary",
+        "Polish",
+        "Sentiment Analysis",
+        "Divide Paragraphs",
+        "Code Explain",
+        "Ask"
+      ],
+      "uiLocation": ["internal display metadata"]
+    },
+    {
+      "key": "siteAdapters",
+      "type": "array<string>",
+      "default": [
+        "google",
+        "bilibili",
+        "github",
+        "gitlab",
+        "quora",
+        "reddit",
+        "youtube",
+        "zhihu",
+        "stackoverflow",
+        "juejin",
+        "mp.weixin.qq",
+        "followin",
+        "arxiv"
+      ],
+      "uiLocation": ["Modules > Sites (available list source)"]
+    }
+  ]
+}
