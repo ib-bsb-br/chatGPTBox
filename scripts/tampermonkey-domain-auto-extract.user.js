@@ -529,6 +529,13 @@ async function main() {
     if (!rule) return
     if (!cfg.llm.apiKey) return
 
+    // Respect rule.runMode for automation; default to autoOnLoad when not set
+    const runMode = rule.runMode || 'autoOnLoad'
+    if (runMode !== 'autoOnLoad') return
+
+    const panel = createPanel(cfg)
+    panel.setStatus('Extracting')
+
     const panel = createPanel(cfg)
     panel.setStatus('Extracting')
 
